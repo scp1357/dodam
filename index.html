@@ -27,23 +27,26 @@
 body{margin:0;min-height:100vh;min-height:100svh;box-sizing:border-box;padding:32px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#d3df6e;color:#22311f;font-family:Jua,sans-serif;text-align:center;word-break:keep-all}
 img{width:176px;height:176px}
 h1{margin:4px 0 8px;font-size:46px;font-weight:400;line-height:1.1}
-p{margin:0;font-size:18px;line-height:1.5}
-a{display:block;box-sizing:border-box;width:100%;max-width:320px;margin:32px 0 28px;padding:18px;border-radius:20px;background:#2f6b2a;color:#fff;font-size:24px;text-decoration:none}
-a:focus-visible{outline:4px solid #22311f;outline-offset:3px}
-small{font-size:15px;line-height:1.6}
+p{margin:0;font-size:18px;line-height:1.6}
 </style>
 </head>
 <body>
-<img src="icons/icon-512.png" alt="">
+<img id="kid" src="icons/icon-512.png" alt="">
 <h1>도담놀이터</h1>
-<p>그림책 읽고 책 속 놀이 해 보는<br>4~7세 아이들의 놀이터</p>
-<a id="go" href="https://script.google.com/macros/s/AKfycbzoAou1SrDQ6eXhRHZXfKhISiH9bF6_joR38xlWpj6P-aj87-MhqVBMb-sc-U3_xNqXXw/exec">들어가기</a>
-<small id="tip">이 화면에서 ‘홈 화면에 추가’를 누르면<br>휴대폰에 도담이 아이콘이 생겨요</small>
+<p id="tip">들어가는 중이에요</p>
 <script>
-// 홈 화면 아이콘으로 열었을 때는 바로 들어갑니다
-if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
-  document.getElementById('tip').hidden = true;
-  location.replace(document.getElementById('go').href);
+// 열면 바로 웹앱으로 넘어갑니다. 주소 끝에 ?install 을 붙이면 아이콘을 설치할 수 있게 이 화면에 머뭅니다
+const app = 'https://script.google.com/macros/s/AKfycbzoAou1SrDQ6eXhRHZXfKhISiH9bF6_joR38xlWpj6P-aj87-MhqVBMb-sc-U3_xNqXXw/exec';
+const icon = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const kid = document.getElementById('kid');
+const go = () => location.replace(app);
+if (location.search === '?install' && !icon) {
+  document.getElementById('tip').innerHTML = '이 화면에서 ‘홈 화면에 추가’를 누르면<br>휴대폰에 도담이 아이콘이 생겨요';
+} else if (kid.complete) {
+  go();
+} else {
+  kid.onload = kid.onerror = go;
+  setTimeout(go, 1500);
 }
 </script>
 </body>
