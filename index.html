@@ -28,25 +28,78 @@ body{margin:0;min-height:100vh;min-height:100svh;box-sizing:border-box;padding:3
 img{width:176px;height:176px}
 h1{margin:4px 0 8px;font-size:46px;font-weight:400;line-height:1.1}
 p{margin:0;font-size:18px;line-height:1.6}
+button{box-sizing:border-box;width:100%;max-width:320px;margin:24px 0 18px;padding:18px;border:0;border-radius:20px;background:#2f6b2a;color:#fff;font:inherit;font-size:24px}
+button:focus-visible{outline:4px solid #22311f;outline-offset:3px}
+ol{box-sizing:border-box;width:100%;max-width:320px;margin:12px 0 0;padding:18px 18px 18px 42px;border-radius:20px;background:#fdfdf3;font-size:18px;line-height:1.5;text-align:left}
+li+li{margin-top:10px}
+svg{width:22px;height:22px;vertical-align:-4px}
+[hidden]{display:none}
 </style>
 </head>
 <body>
 <img id="kid" src="icons/icon-512.png" alt="">
 <h1>도담놀이터</h1>
-<p id="tip">들어가는 중이에요</p>
+<button id="add" hidden>홈 화면에 추가</button>
+<p id="tip" role="status">들어가는 중이에요</p>
+<ol id="how" hidden></ol>
 <script>
-// 열면 바로 웹앱으로 넘어갑니다. 주소 끝에 ?install 을 붙이면 아이콘을 설치할 수 있게 이 화면에 머뭅니다
+// 열면 바로 웹앱으로 넘어갑니다. 주소 끝에 ?install 을 붙이면 '홈 화면에 추가' 버튼이 있는 화면이 됩니다
 const app = 'https://script.google.com/macros/s/AKfycbzoAou1SrDQ6eXhRHZXfKhISiH9bF6_joR38xlWpj6P-aj87-MhqVBMb-sc-U3_xNqXXw/exec';
+const $ = id => document.getElementById(id), kid = $('kid'), ua = navigator.userAgent;
 const icon = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-const kid = document.getElementById('kid');
 const go = () => location.replace(app);
-if (location.search === '?install' && !icon) {
-  document.getElementById('tip').innerHTML = '이 화면에서 ‘홈 화면에 추가’를 누르면<br>휴대폰에 도담이 아이콘이 생겨요';
-} else if (kid.complete) {
-  go();
-} else {
-  kid.onload = kid.onerror = go;
-  setTimeout(go, 1500);
+if (/[?&]install/.test(location.search) && !icon) install();
+else if (kid.complete) go();
+else { kid.onload = kid.onerror = go; setTimeout(go, 1500); }
+
+function install() {
+  const here = 'scp1357.github.io/dodam/?install';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua), talk = /KAKAOTALK/i.test(ua);
+  // 설치 창을 띄울 수 없는 곳(카톡, 삼성 인터넷, 네이버 앱 등)에서는 크롬으로 옮겨 줍니다
+  const move = android && /KAKAOTALK|SamsungBrowser|; wv\)|NAVER|DaumApps|Instagram|FBA[NV]|Firefox/i.test(ua);
+  const share = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f6fd0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9H5v12h14V9h-3M12 15V2M8 6l4-4 4 4"/></svg>';
+  const say = t => { $('tip').innerHTML = t; };
+  const how = list => { $('how').innerHTML = list.map(t => '<li>' + t + '</li>').join(''); $('how').hidden = false; };
+  let ask = null, waiting = false;
+  $('add').hidden = false;
+  say(move ? '누르면 크롬이 열려요<br>거기서 한 번 더 눌러 주세요' : ios && talk ? '누르면 사파리가 열려요<br>거기서 한 번 더 눌러 주세요' : '누르면 휴대폰에 도담이 아이콘이 생겨요');
+  if (ios && !talk) say('누르면 추가하는 방법이 나와요');
+
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    ask = e;
+    if (waiting) { $('how').hidden = true; say('준비됐어요!<br>버튼을 한 번 더 눌러 주세요'); }
+  });
+  addEventListener('appinstalled', () => {
+    $('add').hidden = $('how').hidden = true;
+    say('추가했어요!<br>홈 화면에서 도담이를 찾아보세요');
+  });
+  $('add').onclick = async () => {
+    if (move) {
+      how(['크롬이 안 열리면 화면의 <b>⋮</b> 를 눌러요', '<b>다른 브라우저로 열기</b>에서 크롬을 골라요']);
+      location.href = 'intent://' + here + '#Intent;scheme=https;package=com.android.chrome;end';
+    } else if (ios && talk) {
+      how(['사파리가 안 열리면 화면의 공유 버튼 ' + share + ' 을 눌러요', '<b>Safari로 열기</b>를 골라요']);
+      location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent('https://' + here);
+    } else if (ios) {
+      say('아이폰은 이 순서로 눌러 주세요');
+      how(['공유 버튼 ' + share + ' 을 눌러요<br>안 보이면 <b>⋯</b> 를 먼저 눌러요', '아래로 내려 <b>홈 화면에 추가</b>를 눌러요', '오른쪽 위 <b>추가</b>를 눌러요']);
+    } else if (ask) {
+      const e = ask;
+      ask = null;
+      e.prompt();
+      const { outcome } = await e.userChoice;
+      if (outcome === 'accepted') say('추가하고 있어요<br>잠시 뒤 홈 화면을 확인해 주세요');
+    } else if (android) {
+      waiting = true;
+      say('준비하고 있어요. 30초쯤 걸릴 수 있어요<br>바로 하려면 이렇게 해 주세요');
+      how(['오른쪽 위 <b>⋮</b> 를 눌러요', '<b>홈 화면에 추가</b>를 눌러요', '이미 추가했다면 홈 화면에서 도담이를 찾아보세요']);
+    } else {
+      waiting = true;
+      say('휴대폰에서 이 주소를 열어 주세요<br><b>' + here + '</b>');
+    }
+  };
 }
 </script>
 </body>
